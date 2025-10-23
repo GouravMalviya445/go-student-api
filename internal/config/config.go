@@ -9,7 +9,7 @@ import (
 )
 
 type HTTPServer struct {
-	Addr string
+	Addr string `yaml:"address" env:"ADDRESS" env-required:"true"`
 }
 
 type Config struct {
@@ -47,5 +47,5 @@ func MustLoad() *Config {
 		log.Fatalf("cannot read config file: %s", err.Error())
 	}
 
-	return &cfg	
+	return &cfg
 }
