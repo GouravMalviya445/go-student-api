@@ -1,0 +1,80 @@
+package sqlite
+
+import (
+	"database/sql"
+	"fmt"
+
+	"github.com/GouravMalviya445/students-api/internal/config"
+	"github.com/GouravMalviya445/students-api/internal/types"
+	_ "github.com/mattn/go-sqlite3"
+)
+
+type Sqlite struct {
+	Db *sql.DB
+}
+
+// implement CreateStudent
+func (s *Sqlite) CreateStudent(name string, email string, age int) (int64, error) {
+	stmt, err := s.Db.Prepare("INSERT INTO students (email, name, age) VALUES (?, ?, ?)")
+	if err != nil {
+		return 0, err
+	}
+	defer stmt.Close()
+
+	result, err := stmt.Exec(email, name, age)
+	if err != nil {
+		return 0, err
+	}
+
+	lastId, err := result.LastInsertId()
+	if err != nil {
+		return 0, err
+	}
+
+	return lastId, nil
+}
+
+// implement GetStudentById
+func (s *Sqlite) GetStudentById(id int64) (types.Student, error) {
+	stmt, err := s.Db.Prepare("SELECT id, email, name, age FROM students WHERE id = ? LIMIT 1;")
+	if err != nil {
+		return types.Student{}, err
+	}
+	defer stmt.Close()
+	row := stmt.QueryRow(id)
+
+	var student types.Student
+	// scan all the fields that you want and make sure the sequence must be same as you database 
+	err = row.Scan(&student.Id, &student.Email, &student.Name, &student.Age)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return types.Student{}, fmt.Errorf("no student found with id %d", id)
+		}
+		return types.Student{}, fmt.Errorf("query error: %w", err)
+	}
+
+	return student, nil
+}
+
+// initialize table in sqlite db
+func New(cfg *config.Config) (*Sqlite, error) {
+	db, err := sql.Open("sqlite3", cfg.StoragePath)
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS students(
+	id INTEGER PRIMARY KEY AUTOINCREMENT,
+	email TEXT NOT NULL,
+	name TEXT,
+	age INTEGER
+	)`)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &Sqlite{
+		Db: db,
+	}, nil
+}

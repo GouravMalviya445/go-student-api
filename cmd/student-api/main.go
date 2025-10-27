@@ -12,16 +12,29 @@ import (
 
 	"github.com/GouravMalviya445/students-api/internal/config"
 	"github.com/GouravMalviya445/students-api/internal/http/handlers/student"
+	"github.com/GouravMalviya445/students-api/internal/storage/sqlite"
 )
 
 func main() {
 	// load config
 	cfg := config.MustLoad()
 
+	// database setup
+	storage, err := sqlite.New(cfg)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	slog.Info(
+		"Storage Initialized",
+		slog.String("env", cfg.Env),
+	)
+
 	// setup router
 	router := http.NewServeMux()
 
-	router.HandleFunc("POST /api/students", student.New())
+	router.HandleFunc("POST /api/students", student.New(storage))
+	router.HandleFunc("GET /api/students/{id}", student.GetById(storage))
 
 	// setup server
 	server := http.Server{
