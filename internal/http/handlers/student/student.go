@@ -15,6 +15,7 @@ import (
 	"github.com/go-playground/validator/v10"
 )
 
+// create one student
 func New(storage storage.Storage) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		slog.Info(
@@ -63,6 +64,7 @@ func New(storage storage.Storage) http.HandlerFunc {
 	}
 }
 
+// get one student
 func GetById(storage storage.Storage) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		slog.Info(
@@ -85,11 +87,34 @@ func GetById(storage storage.Storage) http.HandlerFunc {
 
 		student, err := storage.GetStudentById(parsedId)
 		if err != nil {
-			slog.Error("error getting use", slog.String("id", id))
+			slog.Error("error getting student", slog.String("id", id))
 			response.WriteJson(w, http.StatusInternalServerError, response.GeneralError(err))
 			return
 		}
 
 		response.WriteJson(w, http.StatusOK, student)
+	}
+}
+
+// get student list
+func GetAll(storage storage.Storage) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		slog.Info(
+			"Get all student",
+			slog.String("Path", r.URL.Path),
+			slog.String("Method", r.Method),
+		)
+
+		students, err := storage.GetAllStudent()
+		if err != nil {
+			slog.Error("error getting student list", slog.String("err", err.Error()))
+			response.WriteJson(w, http.StatusInternalServerError, response.GeneralError(err))
+			return
+		}
+		if students != nil {
+			response.WriteJson(w, http.StatusOK, students)
+		} else {
+			response.WriteJson(w, http.StatusNotFound, response.GeneralError(fmt.Errorf("student doesn't registered yet")))
+		}
 	}
 }

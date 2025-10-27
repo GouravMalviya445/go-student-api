@@ -44,7 +44,7 @@ func (s *Sqlite) GetStudentById(id int64) (types.Student, error) {
 	row := stmt.QueryRow(id)
 
 	var student types.Student
-	// scan all the fields that you want and make sure the sequence must be same as you database 
+	// scan all the fields that you want and make sure the sequence must be same as you database
 	err = row.Scan(&student.Id, &student.Email, &student.Name, &student.Age)
 	if err != nil {
 		if err == sql.ErrNoRows {
@@ -54,6 +54,35 @@ func (s *Sqlite) GetStudentById(id int64) (types.Student, error) {
 	}
 
 	return student, nil
+}
+
+// implement GetAllStudent
+func (s *Sqlite) GetAllStudent() ([]types.Student, error) {
+	stmt, err := s.Db.Prepare("SELECT id, name, email, age FROM students")
+	if err != nil {
+		return nil, err
+	}
+	defer stmt.Close()
+
+	rows, err := stmt.Query()
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var students []types.Student
+	for rows.Next() {
+		var student types.Student
+
+		err = rows.Scan(&student.Id, &student.Name, &student.Email, &student.Age)
+		if err != nil {
+			return nil, err
+		}
+
+		students = append(students, student)
+	}
+
+	return students, nil
 }
 
 // initialize table in sqlite db
