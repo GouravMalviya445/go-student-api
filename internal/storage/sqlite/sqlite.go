@@ -85,6 +85,37 @@ func (s *Sqlite) GetAllStudent() ([]types.Student, error) {
 	return students, nil
 }
 
+// implement DeleteStudentById
+func (s *Sqlite) DeleteStudentById(id int64) error {
+	stmt, err := s.Db.Prepare("SELECT id FROM students WHERE id = ? LIMIT 1;")
+	if err != nil {
+		return err
+	}
+	defer stmt.Close()
+
+	// first check: is student with provided id is belong to db or not
+	row := stmt.QueryRow(id)
+
+	var userId int64
+	err = row.Scan(&userId)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return fmt.Errorf("no student with id %d", id)
+		}
+		return err
+	}
+
+	// execute delete query
+	fmt.Println(userId)
+	_, err = s.Db.Exec("DELETE FROM students WHERE id = ?", userId)
+	fmt.Println(err)
+	if err != nil {
+		return nil
+	}
+
+	return nil
+}
+
 // initialize table in sqlite db
 func New(cfg *config.Config) (*Sqlite, error) {
 	db, err := sql.Open("sqlite3", cfg.StoragePath)

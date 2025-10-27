@@ -118,3 +118,34 @@ func GetAll(storage storage.Storage) http.HandlerFunc {
 		}
 	}
 }
+
+// delete one student
+func DeleteById(storage storage.Storage) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		slog.Info(
+			"Delete one student",
+			slog.String("Path", r.URL.Path),
+			slog.String("Method", r.Method),
+		)
+
+		// get the path value from request
+		id := r.PathValue("id")
+		parsedId, err := strconv.ParseInt(id, 10, 64) // strNumber, 10(decimal), 64bit(large number)
+		if err != nil {
+			response.WriteJson(
+				w,
+				http.StatusBadRequest,
+				response.GeneralError(fmt.Errorf("invalid user id")),
+			)
+			return
+		}
+
+		// delete a student
+		if err = storage.DeleteStudentById(parsedId); err != nil {
+			response.WriteJson(w, http.StatusInternalServerError, response.GeneralError(err))
+			return
+		}
+
+		response.WriteJson(w, http.StatusOK, map[string]string{"message": "one student successfully deleted"})
+	}
+}
