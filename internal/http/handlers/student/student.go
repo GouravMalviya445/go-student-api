@@ -75,13 +75,9 @@ func GetById(storage storage.Storage) http.HandlerFunc {
 
 		// get the path value from request
 		id := r.PathValue("id")
-		if id == "" {
-			response.WriteJson(w, http.StatusBadRequest, response.GeneralError(fmt.Errorf("user id not found")))
-			return
-		}
 		parsedId, err := strconv.ParseInt(id, 10, 64)
 		if err != nil {
-			response.WriteJson(w, http.StatusBadRequest, response.GeneralError(fmt.Errorf("invalid user id")))
+			response.WriteJson(w, http.StatusBadRequest, response.GeneralError(fmt.Errorf("invalid student id")))
 			return
 		}
 
@@ -135,7 +131,7 @@ func DeleteById(storage storage.Storage) http.HandlerFunc {
 			response.WriteJson(
 				w,
 				http.StatusBadRequest,
-				response.GeneralError(fmt.Errorf("invalid user id")),
+				response.GeneralError(fmt.Errorf("invalid student id")),
 			)
 			return
 		}
@@ -147,5 +143,56 @@ func DeleteById(storage storage.Storage) http.HandlerFunc {
 		}
 
 		response.WriteJson(w, http.StatusOK, map[string]string{"message": "one student successfully deleted"})
+	}
+}
+
+// update one student
+func UpdateById(storage storage.Storage) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		slog.Info(
+			"Update student",
+			slog.String("Path", r.URL.Path),
+			slog.String("Method", r.Method),
+		)
+		defer r.Body.Close()
+
+		// get the path value from url
+		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+		if err != nil {
+			response.WriteJson(
+				w,
+				http.StatusBadRequest,
+				response.GeneralError(fmt.Errorf("invalid student id")),
+			)
+			return
+		}
+
+		// get the req body
+		var student types.Student
+		err = json.NewDecoder(r.Body).Decode(&student)
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				response.WriteJson(w, http.StatusBadRequest, response.GeneralError(fmt.Errorf("empty body")))
+			} else {
+				response.WriteJson(w, http.StatusBadRequest, response.GeneralError(err))
+			}
+			return
+		}
+
+		// validate the body
+		err = validator.New().Struct(student)
+		if err != nil {
+			validationErr := err.(validator.ValidationErrors)
+			response.WriteJson(w, http.StatusBadRequest, response.ValidationError(validationErr))
+			return 
+		}
+
+		updatedStudent, err := storage.UpdateStudentById(id, student.Name, student.Email, student.Age)
+		if err != nil {
+			response.WriteJson(w, http.StatusInternalServerError, response.GeneralError(err))
+			return
+		}
+
+		response.WriteJson(w, http.StatusOK, updatedStudent)
 	}
 }

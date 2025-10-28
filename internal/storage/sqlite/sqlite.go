@@ -116,6 +116,39 @@ func (s *Sqlite) DeleteStudentById(id int64) error {
 	return nil
 }
 
+// implement UpdateStudentById
+func (s *Sqlite) UpdateStudentById(id int64, newName string, newEmail string, newAge int) (types.Student, error) {
+	stmt, err := s.Db.Prepare("UPDATE students SET name=?, email=?, age=? WHERE id=?;")
+	if err != nil {
+		return types.Student{}, err
+	}
+	defer stmt.Close()
+
+	result, err := stmt.Exec(newName, newEmail, newAge, id)
+	if err != nil {
+		return types.Student{}, err
+	}
+
+	_, err = result.RowsAffected()
+	if err != nil {
+		return types.Student{}, err
+	}
+
+	// query the updated student
+	row := s.Db.QueryRow("SELECT id, name, email, age FROM students WHERE id = ?;", id)
+	var student types.Student
+
+	err = row.Scan(&student.Id, &student.Name, &student.Email, &student.Age)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return types.Student{}, fmt.Errorf("no student with id %d", id)
+		}
+		return types.Student{}, err
+	}
+
+	return student, nil
+}
+
 // initialize table in sqlite db
 func New(cfg *config.Config) (*Sqlite, error) {
 	db, err := sql.Open("sqlite3", cfg.StoragePath)
