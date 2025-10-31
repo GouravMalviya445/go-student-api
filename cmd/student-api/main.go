@@ -32,6 +32,7 @@ func main() {
 
 	// setup router
 	router := http.NewServeMux()
+	fs := http.FileServer(http.Dir("./static"))
 
 	// all routes
 	router.HandleFunc("POST /api/students", student.New(storage))
@@ -39,6 +40,8 @@ func main() {
 	router.HandleFunc("GET /api/students", student.GetAll(storage))
 	router.HandleFunc("DELETE /api/students/{id}", student.DeleteById(storage))
 	router.HandleFunc("PUT /api/students/{id}", student.UpdateById(storage))
+
+	router.Handle("/static/", http.StripPrefix("/static/", fs))
 
 	// setup server
 	server := http.Server{

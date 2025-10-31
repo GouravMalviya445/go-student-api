@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"os"
 	"strconv"
 
 	"github.com/GouravMalviya445/students-api/internal/storage"
@@ -184,7 +185,7 @@ func UpdateById(storage storage.Storage) http.HandlerFunc {
 		if err != nil {
 			validationErr := err.(validator.ValidationErrors)
 			response.WriteJson(w, http.StatusBadRequest, response.ValidationError(validationErr))
-			return 
+			return
 		}
 
 		updatedStudent, err := storage.UpdateStudentById(id, student.Name, student.Email, student.Age)
@@ -194,5 +195,23 @@ func UpdateById(storage storage.Storage) http.HandlerFunc {
 		}
 
 		response.WriteJson(w, http.StatusOK, updatedStudent)
+	}
+}
+
+func ServeHome() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		file, err := os.Open("./static/index.html")
+		if err != nil {
+			response.WriteJson(w, http.StatusInternalServerError, response.GeneralError(err))
+			return
+		}
+
+		data, err := io.ReadAll(file)
+		if err != nil {
+			response.WriteJson(w, http.StatusInternalServerError, response.GeneralError(err))
+			return
+		}
+
+		w.Write(data)
 	}
 }
